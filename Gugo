@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>GUGO - Buscador Presidencial</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: yellow;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  display: flex;
+  justify-content: flex-end;
+  padding: 18px;
+  gap: 18px;
+  color: green;
+  font-size: 13px;
+}
+
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 70px 15px 20px;
+}
+
+.logo {
+  font-size: 76px;
+  font-weight: bold;
+  letter-spacing: -5px;
+  line-height: 1.1;
+}
+
+.azul { color: #4285F4; }
+.vermelho { color: #EA4335; }
+.amarelo { color: #FBBC05; }
+.verde { color: #34A853; }
+
+.faixa {
+  background: linear-gradient(
+    90deg, #d4af37, #fff0a0, #d4af37
+  );
+  color: #075b32;
+  border: 2px solid #a77b13;
+  padding: 5px 15px;
+  margin-top: 8px;
+  transform: rotate(-3deg);
+  font-weight: bold;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.subtitulo {
+  margin-top: 22px;
+  color: #16833b;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+form {
+  width: 100%;
+  max-width: 580px;
+  height: 48px;
+  border: 1px solid green;
+  border-radius: 30px;
+  display: flex;
+  align-items: center;
+  padding: 0 15px;
+  margin-top: 30px;
+  background: green;
+}
+
+form input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  font-size: 16px;
+  background: transparent;
+}
+
+.lupa {
+  color: #4285F4;
+  font-size: 20px;
+  margin-right: 10px;
+}
+
+button {
+  border: none;
+  background: green;
+  padding: 12px 18px;
+  margin: 4px;
+  border-radius: 5px;
+  cursor: pointer;
+  color: yellow;
+}
+
+button:hover {
+  opacity: 0.8;
+}
+
+.resposta {
+  display: none;
+  width: 100%;
+  max-width: 580px;
+  margin-top: 30px;
+  background: yellow;
+  border: 2px solid green;
+  border-radius: 15px;
+  padding: 20px;
+  color: #174b25;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.resposta h3 {
+  margin-top: 0;
+  color: green;
+}
+
+footer {
+  background: hwb(212 0% 14%);
+  padding: 18px;
+  text-align: center;
+  color: #10d54d;
+  font-size: 13px;
+}
+
+@media(max-width: 400px) {
+  .logo {
+    font-size: 65px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <span>🇧🇷 República do GUGO<br>
+  créditos: Rafael e Matheus</span>
+</header>
+
+<main>
+
+  <div class="logo">
+    <span class="azul">G</span><span class="vermelho">U</span><span class="amarelo">G</span><span class="verde">O</span>
+  </div>
+
+  <div class="faixa">
+    PRESIDENTE DA REPÚBLICA
+  </div>
+
+  <div class="subtitulo">
+    O SEU BUSCADOR DA PICANHA 🇧🇷
+  </div>
+
+  <form id="pesquisa">
+    <span class="lupa">⌕</span>
+
+    <input
+      type="search"
+      id="pergunta"
+      placeholder="Pesquisar no GUGO..."
+      required
+    >
+
+    <button type="submit">🔎</button>
+  </form>
+
+  <div class="botoes">
+    <button onclick="document.getElementById('pesquisa').requestSubmit()">
+      Pesquisar no GUGO
+    </button>
+  </div>
+
+  <div class="resposta" id="resposta">
+    <h3>🇧🇷 Resposta oficial do GUGO</h3>
+    <div id="textoResposta"></div>
+  </div>
+
+</main>
+
+<footer>
+  República Federativa do GUGO © 2026
+</footer>
+
+
+<script>
+const formulario = document.getElementById("pesquisa");
+const campoPergunta = document.getElementById("pergunta");
+const caixaResposta = document.getElementById("resposta");
+const textoResposta = document.getElementById("textoResposta");
+
+// Deixa a mensagem mais fácil de reconhecer
+function normalizar(texto) {
+  return texto
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[?!.,]/g, "")
+    .trim();
+}
+
+// Calculadora segura do GUGO
+function calcular(conta) {
+  const tokens = conta.match(/\d+(?:\.\d+)?|[()+\-*/]/g);
+
+  if (!tokens || tokens.join("") !== conta.replace(/\s/g, "")) {
+    return null;
+  }
+
+  let posicao = 0;
+
+  function expressao() {
+    let valor = termo();
+
+    while (tokens[posicao] === "+" || tokens[posicao] === "-") {
+      const operador = tokens[posicao++];
+      const proximo = termo();
+
+      if (operador === "+") {
+        valor += proximo;
+      } else {
+        valor -= proximo;
+      }
+    }
+
+    return valor;
+  }
+
+  function termo() {
+    let valor = fator();
+
+    while (tokens[posicao] === "*" || tokens[posicao] === "/") {
+      const operador = tokens[posicao++];
+      const proximo = fator();
+
+      if (operador === "*") {
+        valor *= proximo;
+      } else {
+        if (proximo === 0) {
+          throw new Error("Divisão por zero");
+        }
+
+        valor /= proximo;
+      }
+    }
+
+    return valor;
+  }
+
+  function fator() {
+    const token = tokens[posicao++];
+
+    if (token === "+") {
+      return fator();
+    }
+
+    if (token === "-") {
+      return -fator();
+    }
+
+    if (token === "(") {
+      const valor = expressao();
+
+      if (tokens[posicao++] !== ")") {
+        throw new Error("Parênteses inválidos");
+      }
+
+      return valor;
+    }
+
+    const numero = Number(token);
+
+    if (!Number.isFinite(numero)) {
+      throw new Error("Número inválido");
+    }
+
+    return numero;
+  }
+
+  const resultado = expressao();
+
+  if (posicao !== tokens.length) {
+    throw new Error("Conta inválida");
+  }
+
+  if (!Number.isFinite(resultado)) {
+    throw new Error("Resultado inválido");
+  }
+
+  return resultado;
+}
+
+// Cérebro de conversa do GUGO
+function cerebroGUGO(pergunta) {
+  const p = normalizar(pergunta);
+
+  // Saudação
+  if (
+    /^(oi|ola|e ai|eae|bom dia|boa tarde|boa noite)( gugo)?$/.test(p)
+  ) {
+    return "🇧🇷 Olá, cidadão! Aqui é o GUGO, o buscador presidencial da República!";
+  }
+
+  // Identidade
+  if (
+    p.includes("quem e voce") ||
+    p.includes("quem e o gugo") ||
+    p.includes("o que e o gugo") ||
+    p.includes("se apresente")
+  ) {
+    return " Eu sou o GUGO! O buscador oficial da República Federativa do GUGO, criado para pesquisar informações e ajudar os cidadãos!";
+  }
+
+  // Agradecimento
+  if (
+    p.includes("obrigado") ||
+    p.includes("obrigada") ||
+    p === "valeu"
+  ) {
+    return "🇧🇷 A República do GUGO agradece! Sempre à disposição!";
+  }
+
+  // Despedida
+  if (
+    p === "tchau" ||
+    p.includes("ate mais") ||
+    p.includes("vou embora")
+  ) {
+    return "🇧🇷 Até a próxima, cidadão! Volte sempre à República do GUGO!";
+  }
+
+  // Extrai contas de mensagens como:
+  // "1+1", "quanto é 1+1?", "calcule 25 x 4"
+  let conta = p
+    .replace(/quanto e|calcule|resolver|resolva|resultado de/g, "")
+    .replace(/×/g, "*")
+    .replace(/÷/g, "/")
+    .replace(/x/g, "*")
+    .replace(/=/g, "")
+    .replace(/\s/g, "");
+
+  if (/^[\d.+\-*/()]+$/.test(conta) && /[+\-*/]/.test(conta)) {
+    try {
+      const resultado = calcular(conta);
+
+      if (resultado !== null) {
+        return "➕ Resultado oficial do GUGO: " + resultado;
+      }
+    } catch (erro) {
+      return "🇧🇷 Essa conta parece inválida. Verifique os números e operadores.";
+    }
+  }
+
+  return null;
+}
+
+// Pesquisa na Wikipédia
+async function pesquisarWikipedia(pergunta) {
+  const url =
+    "https://pt.wikipedia.org/w/api.php?action=query" +
+    "&generator=search" +
+    "&gsrsearch=" + encodeURIComponent(pergunta) +
+    "&gsrlimit=1" +
+    "&prop=extracts" +
+    "&exintro=1" +
+    "&explaintext=1" +
+    "&format=json" +
+    "&origin=*";
+
+  const resposta = await fetch(url);
+  const dados = await resposta.json();
+
+  const paginas = dados.query?.pages;
+
+  if (!paginas) {
+    return "🇧🇷 Não encontrei informações sobre essa pesquisa.";
+  }
+
+  const pagina = Object.values(paginas)[0];
+
+  if (!pagina.extract) {
+    return "🇧🇷 Encontrei uma página, mas ela não possui resumo.";
+  }
+
+  return pagina.extract;
+}
+
+// Sistema principal
+formulario.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  const pergunta = campoPergunta.value.trim();
+
+  if (!pergunta) {
+    return;
+  }
+
+  caixaResposta.style.display = "block";
+
+  // Primeiro tenta conversar ou calcular
+  const respostaLocal = cerebroGUGO(pergunta);
+
+  if (respostaLocal !== null) {
+    textoResposta.textContent = respostaLocal;
+    return;
+  }
+
+  // Se não reconhecer, pesquisa na Wikipédia
+  textoResposta.textContent =
+    "🇧🇷 O GUGO está consultando os arquivos da República...";
+
+  try {
+    const resposta = await pesquisarWikipedia(pergunta);
+    textoResposta.textContent = resposta;
+  } catch (erro) {
+    textoResposta.textContent =
+      "⚠️ O GUGO não conseguiu acessar a Wikipédia. Verifique a internet e tente novamente.";
+
+    console.error(erro);
+  }
+});
+</script>
+
+
+</body>
+</html>
